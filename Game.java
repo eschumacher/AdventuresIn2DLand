@@ -34,6 +34,7 @@ public class Game extends JFrame implements KeyListener
     //has to come before the images below, since loading them uses it
     private static final HashMap<String, Image> images = new HashMap<String, Image>();
     
+    private long stepEnd; //when the current step should finish, in milliseconds
     private Image screen; //everything is drawn here first, then copied to the window (no flicker)
     
     char[][] array;
@@ -210,7 +211,7 @@ public class Game extends JFrame implements KeyListener
                     drawLevel(page);
                 }
                 
-                showFor(Constants.PAUSE);
+                showFor(timeLeftInStep());
                 
                 repaint();
             }
@@ -218,6 +219,16 @@ public class Game extends JFrame implements KeyListener
         
         showFor(0);
         page.dispose();
+    }
+    
+    /** How long to wait so that steps are exactly PAUSE apart, however long moving and drawing took */
+    private int timeLeftInStep()
+    {
+        long now = System.nanoTime() / 1000000;
+        long wait = stepEnd + Constants.PAUSE - now;
+        wait = Math.max(0, Math.min(Constants.PAUSE, wait)); //if it fell behind, carry on from now
+        stepEnd = now + wait;
+        return (int) wait;
     }
     
     /** Copies the finished picture to the window, then waits */
