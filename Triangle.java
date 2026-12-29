@@ -7,9 +7,6 @@
 package FinalProject;
 
 import java.awt.*;
-import java.applet.AudioClip;
-import java.io.*;
-import javax.swing.JApplet;
 /**
  *
  * @author  DHHS-AP
@@ -39,9 +36,7 @@ public class Triangle implements Space
         
         if (die == null)
         {
-            try{
-                die = JApplet.newAudioClip(new File(Constants.PATH + "Music\\ouch.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            die = AudioClip.load("Music/ouch.wav");
         }
     }
     
@@ -56,9 +51,7 @@ public class Triangle implements Space
         
         if (die == null)
         {
-            try{
-                die = JApplet.newAudioClip(new File(Constants.PATH + "Music\\ouch.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            die = AudioClip.load("Music/ouch.wav");
         }
     }
     

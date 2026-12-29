@@ -1,3 +1,4 @@
 *.class
 README.md~
 .gitignore~
+*.jar

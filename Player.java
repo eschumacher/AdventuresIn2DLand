@@ -7,9 +7,6 @@
 package FinalProject;
 
 import java.awt.*;
-import java.applet.AudioClip;
-import java.io.*;
-import javax.swing.JApplet;
 import java.util.Random;
 
 /**
@@ -52,65 +49,47 @@ public class Player implements Space
         
         if (land == null)
         {
-            try{
-                land = JApplet.newAudioClip(new File(Constants.PATH + "Music\\landing.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            land = AudioClip.load("Music/landing.wav");
         }
         
         if (jump == null)
         {
-            try{
-                jump = JApplet.newAudioClip(new File(Constants.PATH + "Music\\jump.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            jump = AudioClip.load("Music/jump.wav");
         }
         
         if (die == null)
         {
-            try{
-                die = JApplet.newAudioClip(new File(Constants.PATH + "Music\\die.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            die = AudioClip.load("Music/die.wav");
         }
         
         if (alright == null)
         {
-            try{
-                alright = JApplet.newAudioClip(new File(Constants.PATH + "Music\\alright.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            alright = AudioClip.load("Music/alright.wav");
         }
         
         if (whoa == null)
         {
-            try{
-                whoa = JApplet.newAudioClip(new File(Constants.PATH + "Music\\whoa.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            whoa = AudioClip.load("Music/whoa.wav");
         }
         
         if (haha == null)
         {
-            try{
-                haha = JApplet.newAudioClip(new File(Constants.PATH + "Music\\haha.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            haha = AudioClip.load("Music/haha.wav");
         }
         
         if (wohoo == null)
         {
-            try{
-                wohoo = JApplet.newAudioClip(new File(Constants.PATH + "Music\\wohoo.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            wohoo = AudioClip.load("Music/wohoo.wav");
         }
         
         if (yeah == null)
         {
-            try{
-                yeah = JApplet.newAudioClip(new File(Constants.PATH + "Music\\yeah.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            yeah = AudioClip.load("Music/yeah.wav");
         }
         
         if (bling == null)
         {
-            try{
-                bling = JApplet.newAudioClip(new File(Constants.PATH + "Music\\blingbling.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            bling = AudioClip.load("Music/blingbling.wav");
         }
     }
     
@@ -124,37 +103,27 @@ public class Player implements Space
         
         if (land == null)
         {
-            try{
-                land = JApplet.newAudioClip(new File(Constants.PATH + "Music\\landing.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            land = AudioClip.load("Music/landing.wav");
         }
         
         if (jump == null)
         {
-            try{
-                jump = JApplet.newAudioClip(new File(Constants.PATH + "Music\\jump.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            jump = AudioClip.load("Music/jump.wav");
         }
         
         if (die == null)
         {
-            try{
-                die = JApplet.newAudioClip(new File(Constants.PATH + "Music\\die.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            die = AudioClip.load("Music/die.wav");
         }
         
         if (alright == null)
         {
-            try{
-                alright = JApplet.newAudioClip(new File(Constants.PATH + "Music\\alright.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            alright = AudioClip.load("Music/alright.wav");
         }
         
         if (whoa == null)
         {
-            try{
-                whoa = JApplet.newAudioClip(new File(Constants.PATH + "Music\\whoa.wav").toURL());
-            }catch(Exception e){System.out.println(e.toString());}
+            whoa = AudioClip.load("Music/whoa.wav");
         }
     }
     
@@ -518,6 +487,19 @@ public class Player implements Space
     public void setPreviousScore(int prev_score)
     {
         previousScore = prev_score;
+    }
+    
+    /** Puts the shared player state back to how it is when the program starts */
+    public static void resetAll()
+    {
+        score = 0;
+        previousScore = 0;
+        lives = 5;
+        gameover = false;
+        winLevel = false;
+        moveUp = false;
+        moveLeft = false;
+        moveRight = false;
     }
     
     public void resetScore()

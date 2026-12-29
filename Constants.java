@@ -54,8 +54,6 @@ public class Constants
     static Font FONT = new Font("Garamond", Font.PLAIN, 48); //new Font("BankGothic Md BT", Font.PLAIN, 48);
     
     
-    static final String PATH = "C:\\cygwin\\Git\\erik\\AdventuresIn2DLand\\";
-    
     public Constants()
     {
         //added so that changes can be made to ROWS / COLS during runtime

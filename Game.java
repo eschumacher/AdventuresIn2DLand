@@ -19,11 +19,9 @@ import javax.swing.*;
 import java.awt.event.KeyListener;
 import java.awt.*;
 import java.io.*;
-import java.net.URL;
-import java.awt.image.ImageProducer;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.applet.AudioClip;
+import java.util.HashMap;
+import javax.imageio.ImageIO;
 
 /**
  *
@@ -31,6 +29,13 @@ import java.applet.AudioClip;
  */
 public class Game extends JFrame implements KeyListener
 {
+    static final int GAMEWIDTH = 1024, GAMEHEIGHT = 740;
+    
+    //has to come before the images below, since loading them uses it
+    private static final HashMap<String, Image> images = new HashMap<String, Image>();
+    
+    private Image screen; //everything is drawn here first, then copied to the window (no flicker)
+    
     char[][] array;
     static Space[][] level;
     
@@ -77,7 +82,12 @@ public class Game extends JFrame implements KeyListener
     {
         super("Adventures in 2D Land");
         addKeyListener(this);
-        setSize(1024, 740);
+        
+        //shrink to fit if the desktop is too small (common on laptops with display scaling)
+        Rectangle desktop = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        double scale = Math.min(1, Math.min((double) desktop.width / GAMEWIDTH, (double) desktop.height / GAMEHEIGHT));
+        setSize((int) (GAMEWIDTH * scale), (int) (GAMEHEIGHT * scale));
+        
         setVisible(true);
         setBackground(Color.white);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -108,7 +118,7 @@ public class Game extends JFrame implements KeyListener
         headBar = new HeadBar(Constants.HEADBARX, Constants.HEADBARY, 0, 5);
         
         try{
-            level = readLevel(Constants.PATH + "Levels\\" + currentLevel + ".lvl");
+            level = readLevel("Levels/" + currentLevel + ".lvl");
         }catch(IOException ie){System.out.println(ie.toString());}
         
         if (mediaTracker == null)
@@ -150,29 +160,26 @@ public class Game extends JFrame implements KeyListener
             Music = JApplet.newAudioClip(this.getClass().getClassLoader().getResource("Music\\AdventuresIn2DLand.wav"));
         }catch (Exception e){System.out.println(e.toString());}*/
         
-        try{
-            Music = JApplet.newAudioClip(new File(Constants.PATH + "Music\\AdventuresIn2DLandFull.wav").toURL());
-        }catch(Exception e){System.out.println(e.toString());}
+        Music = AudioClip.load("Music/AdventuresIn2DLandFull.wav");
         
-        try{
-            Beep = JApplet.newAudioClip(new File(Constants.PATH + "Music\\beep.wav").toURL());
-        }catch(Exception e){System.out.println(e.toString());}
+        Beep = AudioClip.load("Music/beep.wav");
         
-        try{
-            Selected = JApplet.newAudioClip(new File(Constants.PATH + "Music\\selected.wav").toURL());
-        }catch(Exception e){System.out.println(e.toString());}
+        Selected = AudioClip.load("Music/selected.wav");
         
-        try{
-            celebration = JApplet.newAudioClip(new File(Constants.PATH + "Music\\celebration.wav").toURL());
-        }catch(Exception e){System.out.println(e.toString());}
+        celebration = AudioClip.load("Music/celebration.wav");
         
         Music.loop();
         
         repaint();
     }
     
-    public void paint(Graphics page)
+    public void paint(Graphics window)
     {
+        if (screen == null)
+            screen = createImage(GAMEWIDTH, GAMEHEIGHT);
+        
+        Graphics page = screen.getGraphics();
+        
         if (clearRect)
         {
             if (selection)
@@ -203,13 +210,31 @@ public class Game extends JFrame implements KeyListener
                     drawLevel(page);
                 }
                 
-                try{
-                    Thread.sleep(Constants.PAUSE);
-                }catch(InterruptedException ie){ie.printStackTrace();}
+                showFor(Constants.PAUSE);
                 
                 repaint();
             }
         }
+        
+        showFor(0);
+        page.dispose();
+    }
+    
+    /** Copies the finished picture to the window, then waits */
+    private void showFor(int millis)
+    {
+        Graphics2D window = (Graphics2D) getGraphics();
+        if (window != null)
+        {
+            window.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            window.drawImage(screen, 0, 0, getWidth(), getHeight(), this);
+            window.dispose();
+            Toolkit.getDefaultToolkit().sync();
+        }
+        
+        try{
+            Thread.sleep(millis);
+        }catch(InterruptedException ie){ie.printStackTrace();}
     }
     
     public void updateLevel(Graphics page)
@@ -239,9 +264,7 @@ public class Game extends JFrame implements KeyListener
                         if (currentLevel == 9)
                         {
                             Music.stop();                            
-                            try{
-                                Music = JApplet.newAudioClip(new File(Constants.PATH + "Music\\piano.wav").toURL());
-                            }catch(Exception ex){System.out.println(ex.toString());}
+                            Music = AudioClip.load("Music/piano.wav");
                             Music.loop();
                             
                             drawMapMode(page);
@@ -306,9 +329,10 @@ public class Game extends JFrame implements KeyListener
         page.setColor(Color.white);
         page.setFont(new Font("BankGothic Md BT", Font.PLAIN, 48));
         page.drawString("Loading...", 400, 390);
+        showFor(0);
         
         try{
-            level = readLevel(Constants.PATH + "Levels\\" + currentLevel + ".lvl");
+            level = readLevel("Levels/" + currentLevel + ".lvl");
         }catch(IOException ie){System.out.println(ie.toString());}
         
         for (int r = 0; r < Constants.ROWS; r ++)
@@ -335,16 +359,12 @@ public class Game extends JFrame implements KeyListener
                  page.setFont(new Font("BankGothic Md BT", Font.PLAIN, s));
                 page.drawString("" + n, 350, 440);
 
-                try{
-                    Thread.sleep(10);
-                }catch(InterruptedException ie){ie.printStackTrace();}
+                showFor(10);
             }
 
             page.clearRect(350, 270, 200, 176);
 
-            try{
-                Thread.sleep(200);
-            }catch(InterruptedException ie){ie.printStackTrace();}
+            showFor(200);
         }
         
         clearRect = true;
@@ -357,9 +377,10 @@ public class Game extends JFrame implements KeyListener
         page.fillRect(0, 0, 1024, 740);
         page.setColor(Color.white);
         page.drawString("Loading...", 400, 390);
+        showFor(0);
                 
         try{
-            level = readLevel(Constants.PATH + "Levels\\" + currentLevel + ".lvl");
+            level = readLevel("Levels/" + currentLevel + ".lvl");
         }catch(IOException ie){System.out.println(ie.toString());}
         
         for (int r = 0; r < Constants.ROWS; r ++)
@@ -384,9 +405,7 @@ public class Game extends JFrame implements KeyListener
             page.setColor(Color.white);
             page.drawString("" + r, 660, 440);
             
-            try{
-                Thread.sleep(960);
-            }catch(InterruptedException ie){ie.printStackTrace();}
+            showFor(960);
         }
         
         clearRect = true;
@@ -399,6 +418,7 @@ public class Game extends JFrame implements KeyListener
             mapChosen = false;
             mapMode = false;
             WinLevel(page);
+            repaint(); //starts the game loop
         }
         else
         {
@@ -437,12 +457,15 @@ public class Game extends JFrame implements KeyListener
         page.setFont(new Font("BankGothic Md BT", Font.PLAIN, 48));
         page.drawString("GAME OVER", 400, 400);
         
-        try{
-            Thread.sleep(2000);
-        }
-        catch(InterruptedException ie){
-            ie.printStackTrace();
-        }
+        showFor(2000);
+        
+        //close this window and start fresh, otherwise it keeps opening new games forever
+        Music.stop();
+        dispose();
+        Player.resetAll();
+        c.setRows(20);
+        c.setCols(20);
+        c.setPause(100);
         
         new Game();
     }
@@ -472,14 +495,10 @@ public class Game extends JFrame implements KeyListener
             offScreen.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha_value));
             offScreen.drawImage(black, 0, 0,this);
             page.drawImage(buffer, 0, 0, this);
+            showFor(30);
         }
 
-        try{
-            Thread.sleep(800);
-        }
-        catch(InterruptedException ie){
-            ie.printStackTrace();
-        }
+        showFor(800);
 
         for (float a = 0; a < 1.0; a += a_value)
         {
@@ -489,15 +508,11 @@ public class Game extends JFrame implements KeyListener
             offScreen.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha_value));
             offScreen.drawImage(black, 0, 0, this);
             page.drawImage(buffer, 0, 0, this);
+            showFor(30);
         }
         page.fillRect(0, 0, 1024, 740);
         
-        try{
-            Thread.sleep(200);
-        }
-        catch(InterruptedException ie){
-            ie.printStackTrace();
-        }
+        showFor(200);
         
         for (float a = 1; a > 0; a -= a_value) //.05 on home computer
         {
@@ -507,14 +522,10 @@ public class Game extends JFrame implements KeyListener
             offScreen.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha_value));
             offScreen.drawImage(black, 0, 0,this);
             page.drawImage(buffer, 0, 0, this);
+            showFor(30);
         }
 
-        try{
-            Thread.sleep(600);
-        }
-        catch(InterruptedException ie){
-            ie.printStackTrace();
-        }
+        showFor(600);
 
         for (float a = 0; a < 1.0; a += a_value)
         {
@@ -524,15 +535,11 @@ public class Game extends JFrame implements KeyListener
             offScreen.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha_value));
             offScreen.drawImage(black, 0, 0, this);
             page.drawImage(buffer, 0, 0, this);
+            showFor(30);
         }
         page.fillRect(0, 0, 1024, 740);
         
-        try{
-            Thread.sleep(10);
-        }
-        catch(InterruptedException ie){
-            ie.printStackTrace();
-        }
+        showFor(10);
         
         for (float a = 1; a > 0; a -= a_value2)
         {
@@ -542,6 +549,7 @@ public class Game extends JFrame implements KeyListener
             offScreen.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha_value));
             offScreen.drawImage(black, 0, 0, this);
             page.drawImage(buffer, 0, 0, this);
+            showFor(30);
         }
         
         page.clearRect(0, 0, 1024, 740);
@@ -610,6 +618,7 @@ public class Game extends JFrame implements KeyListener
             if (titleTextX2 < 370)
                 titleTextX2 += 10;
             
+            showFor(20);
             repaint();
         }
         else
@@ -641,9 +650,7 @@ public class Game extends JFrame implements KeyListener
                 {
                     Music.stop();
                     Selected.play();
-                    try{
-                        Music = JApplet.newAudioClip(new File(Constants.PATH + "Music\\piano.wav").toURL());
-                    }catch(Exception ex){System.out.println(ex.toString());}
+                    Music = AudioClip.load("Music/piano.wav");
                     Music.loop();
                     
                     selection = false;
@@ -736,9 +743,7 @@ public class Game extends JFrame implements KeyListener
                     Music.stop();
                     Selected.play();
                     
-                    try{
-                        Music = JApplet.newAudioClip(new File(Constants.PATH + "Music\\evil.wav").toURL());
-                    }catch(Exception ex){System.out.println(ex.toString());}
+                    Music = AudioClip.load("Music/evil.wav");
                     
                     Music.loop();
                 }
@@ -749,9 +754,7 @@ public class Game extends JFrame implements KeyListener
                     Music.stop();
                     Selected.play();
                     
-                    try{
-                        Music = JApplet.newAudioClip(new File(Constants.PATH + "Music\\ghostlike.wav").toURL());
-                    }catch(Exception ex){System.out.println(ex.toString());}
+                    Music = AudioClip.load("Music/ghostlike.wav");
                     
                     Music.loop();
                 }
@@ -816,6 +819,9 @@ public class Game extends JFrame implements KeyListener
     
     public void keyReleased(java.awt.event.KeyEvent e)
     {
+        if (level == null) //still on the menus
+            return;
+        
         if (e.getKeyCode() == 38)
         {
             for (int r = 0; r < Constants.ROWS; r ++)
@@ -871,7 +877,11 @@ public class Game extends JFrame implements KeyListener
      *----------------------------------------------------------------------*/
     private Space[][] readLevel(String level) throws IOException
     {
-        BufferedReader in = new BufferedReader(new FileReader(new File(level)));
+        InputStream file = Game.class.getResourceAsStream("/" + level);
+        if (file == null)
+            throw new FileNotFoundException(level);
+        
+        BufferedReader in = new BufferedReader(new InputStreamReader(file));
         array = new char[Constants.ROWS][];
 
         String buffer;
@@ -916,57 +926,16 @@ public class Game extends JFrame implements KeyListener
         return spaces;
     }
    
-    public static Image getImageResource(String name) //throws java.io.IOException 
+    public static Image getImageResource(String name)
     {
-        return getImageResource(Game.class, name);
-    }
-   
-    public static Image getImageResource(Class base, String name ) //throws java.io.IOException 
-    {
-      if (name != null) {
-         Image result = null;
-
-         // A must, else won't pick the path properly within the jar!!
-         // For file system forward or backward slash is not an issue
-         name = name.replace('\\', '/');
-
-
-         // For loading from file system using getResource via base class
-         URL imageURL = base.getResource( name );
-
-
-         // For loading from jar starting from root path using getResource via base class
-         if (imageURL == null) {
-            imageURL = base.getResource("/" + name );
-         }
-
-
-         // For loading from file system using getSystemResource
-         if (imageURL == null) {
-            imageURL = ClassLoader.getSystemResource( name );
-         }
-
-
-         // For loading from jar starting from root path using getSystemResource
-         if (imageURL == null) {
-            imageURL = ClassLoader.getSystemResource("/" + name );
-         }
-
-
-         // Found the image url? If so, create the image and return it...
-         if ( imageURL != null ) {
-            Toolkit tk = Toolkit.getDefaultToolkit();
+        Image image = images.get(name);
+        if (image == null)
+        {
             try{
-            result = tk.createImage( (ImageProducer) imageURL.getContent() );
-            }catch(IOException i){System.out.println(i);}
-         }
-
-         return result;
-
-      }
-      else {
-
-         return null;
-      }
+                image = ImageIO.read(Game.class.getResource("/" + name.replace('\\', '/')));
+                images.put(name, image);
+            }catch(Exception e){System.out.println("Could not load " + name + ": " + e);}
+        }
+        return image;
     }
 }
